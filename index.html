@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Micromuseo VR: Fauna Extinta y Amenazada</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+</head>
+<body>
+  <a-scene background="color: #1a242f">
+    <a-assets>
+      <a-asset-item id="modelo-cuaga" src="animal1.glb"></a-asset-item>
+      <a-asset-item id="modelo-ballena" src="animal2.glb"></a-asset-item>
+      <a-asset-item id="modelo-rinoceronte" src="animal3.glb"></a-asset-item>
+    </a-assets>
+
+    <!-- Iluminación y piso -->
+    <a-light type="ambient" intensity="0.8"></a-light>
+    <a-light type="directional" position="2 4 3" intensity="1"></a-light>
+    <a-plane rotation="-90 0 0" width="20" height="20" color="#3a4750"></a-plane>
+
+    <!-- Cámara fija + Raycaster para PC y Quest Browser -->
+    <a-entity position="0 1.6 0">
+      <a-camera look-controls wasd-controls="enabled: false">
+        <a-cursor color="#ffcc00" raycaster="objects: .interactivo"></a-cursor>
+      </a-camera>
+      <a-entity laser-controls="hand: right" raycaster="objects: .interactivo"></a-entity>
+    </a-entity>
+
+    <!-- Panel General Estático -->
+    <a-entity position="0 2.5 -3">
+      <a-plane width="3.2" height="0.9" color="#111"></a-plane>
+      <a-text id="txt-guia" value="Apunta a cada animal y haz clic / gatillo para explorar." position="0 0.22 0.02" align="center" width="3"></a-text>
+      <a-text id="txt-progreso" value="Explorados: 0/3" position="0 -0.05 0.02" align="center" color="#4cc9f0" width="3.2"></a-text>
+      <a-text id="txt-cierre" value="Recorrido completado! Exploraste los 3 animales." visible="false" position="0 -0.28 0.02" align="center" color="#80ed99" width="3"></a-text>
+    </a-entity>
+
+    <!-- Botón Reiniciar -->
+    <a-box id="btn-reiniciar" class="interactivo" position="0 1.85 -3" width="1.1" height="0.25" depth="0.05" color="#e63946">
+      <a-text value="Reiniciar" align="center" position="0 0 0.03" width="2.5"></a-text>
+    </a-box>
+
+    <!-- Animal 1: Cuaga -->
+    <a-entity id="animal-0" class="interactivo" gltf-model="#modelo-cuaga" position="-2.2 0 -3.5" rotation="0 30 0" scale="1 1 1"></a-entity>
+    <a-entity id="cartel-0" visible="false" position="-2.2 1.8 -3.5" rotation="0 30 0">
+      <a-plane width="2" height="0.9" color="#1b4332"></a-plane>
+      <a-text value="CUAGA (Equus quagga quagga)\nSubespecie extinta de cebra sudafricana con rayas solo al frente. Extinta en 1883 por caza excesiva." align="center" position="0 0 0.02" width="1.85"></a-text>
+    </a-entity>
+
+    <!-- Animal 2: Ballena Azul -->
+    <a-entity id="animal-1" class="interactivo" gltf-model="#modelo-ballena" position="0 0.8 -4.2" rotation="0 0 0" scale="1 1 1"></a-entity>
+    <a-entity id="cartel-1" visible="false" position="0 2.0 -4.2">
+      <a-plane width="2.2" height="0.9" color="#1d3557"></a-plane>
+      <a-text value="BALLENA AZUL (Balaenoptera musculus)\nEl animal mas grande de la Tierra (hasta 30 m y 180 t). En peligro de extincion por caza y trafico maritimo." align="center" position="0 0 0.02" width="2.0"></a-text>
+    </a-entity>
+
+    <!-- Animal 3: Rinoceronte -->
+    <a-entity id="animal-2" class="interactivo" gltf-model="#modelo-rinoceronte" position="2.2 0 -3.5" rotation="0 -30 0" scale="1 1 1"></a-entity>
+    <a-entity id="cartel-2" visible="false" position="2.2 1.8 -3.5" rotation="0 -30 0">
+      <a-plane width="2" height="0.9" color="#3d405b"></a-plane>
+      <a-text value="RINOCERONTE\nGigante herbivoro de mas de 2 toneladas. Subespecies como el blanco del norte desaparecieron por la caza furtiva." align="center" position="0 0 0.02" width="1.85"></a-text>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const visitados = new Set();
+    const progresoEl = document.querySelector('#txt-progreso');
+    const cierreEl = document.querySelector('#txt-cierre');
+
+    // Sonido sintetizado sin archivos externos (Web Audio API)
+    function tocarTono(freq = 520) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    }
+
+    [0, 1, 2].forEach((i) => {
+      const animal = document.querySelector(`#animal-${i}`);
+      const cartel = document.querySelector(`#cartel-${i}`);
+      animal.addEventListener('click', () => {
+        cartel.setAttribute('visible', true);
+        tocarTono(580);
+        if (!visitados.has(i)) {
+          visitados.add(i);
+          progresoEl.setAttribute('value', `Explorados: ${visitados.size}/3`);
+          if (visitados.size >= 3) cierreEl.setAttribute('visible', true);
+        }
+      });
+    });
+
+    document.querySelector('#btn-reiniciar').addEventListener('click', () => {
+      visitados.clear();
+      tocarTono(340);
+      progresoEl.setAttribute('value', 'Explorados: 0/3');
+      cierreEl.setAttribute('visible', false);
+      [0, 1, 2].forEach((i) => document.querySelector(`#cartel-${i}`).setAttribute('visible', false));
+    });
+  </script>
+</body>
+</html>
