@@ -2,104 +2,256 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <title>Micromuseo VR: Fauna Extinta y Amenazada</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Micromuseo VR — Fauna Extinta y Amenazada</title>
   <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; background: #0b1120; font-family: system-ui, sans-serif; }
+  </style>
 </head>
 <body>
-  <a-scene background="color: #1a242f">
-    <a-assets>
-      <a-asset-item id="modelo-cuaga" src="animal1.glb"></a-asset-item>
-      <a-asset-item id="modelo-ballena" src="animal2.glb"></a-asset-item>
-      <a-asset-item id="modelo-rinoceronte" src="animal3.glb"></a-asset-item>
+  <a-scene
+    renderer="antialias: true; colorManagement: true; exposure: 1.15;"
+    shadow="type: pcfsoft"
+    background="color: #0f172a"
+    fog="type: exponential; color: #0f172a; density: 0.035">
+
+    <!-- RECURSOS (Ajusta los nombres de tus archivos .glb y .mp3 aquí) -->
+    <a-assets timeout="15000">
+      <a-asset-item id="modelo-cuaga" src="models/cuaga.glb"></a-asset-item>
+      <a-asset-item id="modelo-ballena" src="models/ballena.glb"></a-asset-item>
+      <a-asset-item id="modelo-rinoceronte" src="models/rinoceronte.glb"></a-asset-item>
+      <audio id="snd-ambiente" src="audio/ambiente.mp3" preload="auto"></audio>
+      <audio id="snd-clic" src="audio/clic.mp3" preload="auto"></audio>
     </a-assets>
 
-    <!-- Iluminación y piso -->
-    <a-light type="ambient" intensity="0.8"></a-light>
-    <a-light type="directional" position="2 4 3" intensity="1"></a-light>
-    <a-plane rotation="-90 0 0" width="20" height="20" color="#3a4750"></a-plane>
+    <!-- ILUMINACIÓN DE GALERÍA -->
+    <a-entity light="type: hemisphere; color: #e2e8f0; groundColor: #1e293b; intensity: 0.9"></a-entity>
+    <a-entity light="type: directional; color: #ffffff; intensity: 1.2; castShadow: true" position="4 8 5"></a-entity>
+    <a-entity light="type: point; color: #38bdf8; intensity: 0.6; distance: 15" position="0 4 -4"></a-entity>
 
-    <!-- Cámara fija + Raycaster para PC y Quest Browser -->
-    <a-entity position="0 1.6 0">
-      <a-camera look-controls wasd-controls="enabled: false">
-        <a-cursor color="#ffcc00" raycaster="objects: .interactivo"></a-cursor>
+    <!-- ARQUITECTURA DE LA SALA DEL MUSEO -->
+    <!-- Piso principal -->
+    <a-circle radius="14" rotation="-90 0 0" color="#1e293b" metalness="0.1" roughness="0.85" receive-shadow></a-circle>
+    <a-ring radius-inner="13.8" radius-outer="14.1" rotation="-90 0 0" position="0 0.01 0" color="#38bdf8" material="shader: flat; opacity: 0.5"></a-ring>
+
+    <!-- ==================== PANEL GENERAL (ESTÁTICO) ==================== -->
+    <a-entity id="panel-general" position="0 2.1 -4.8">
+      <!-- Marco y fondo -->
+      <a-plane width="3.4" height="1.65" color="#0f172a" material="shader: flat; opacity: 0.92"></a-plane>
+      <a-plane width="3.46" height="1.71" position="0 0 -0.01" color="#38bdf8" material="shader: flat"></a-plane>
+
+      <!-- Título e instrucciones -->
+      <a-text value="MICROMUSEO DE FAUNA" align="center" position="0 0.58 0.02" width="4.2" color="#38bdf8" font="exo2bold"></a-text>
+      <a-text value="Apunta con el rayo o haz clic sobre cada especie para conocer su historia."
+              align="center" position="0 0.25 0.02" width="2.9" color="#cbd5e1" wrap-count="42"></a-text>
+
+      <!-- Contador de progreso -->
+      <a-plane width="1.8" height="0.34" position="0 -0.12 0.01" color="#1e293b" material="shader: flat"></a-plane>
+      <a-text id="txt-progreso" value="Explorados: 0/3" align="center" position="0 -0.12 0.02" width="3.5" color="#f8fafc"></a-text>
+
+      <!-- Mensaje de completado -->
+      <a-text id="txt-completado" value="" align="center" position="0 -0.42 0.02" width="2.8" color="#4ade80"></a-text>
+
+      <!-- Botón Audio -->
+      <a-plane id="btn-audio" class="interactuable" width="1.15" height="0.28" position="-0.68 -0.64 0.02" color="#0284c7" material="shader: flat">
+        <a-text id="txt-audio" value="Audio: ON" align="center" position="0 0 0.01" width="2.4" color="#ffffff"></a-text>
+      </a-plane>
+
+      <!-- Botón Reiniciar -->
+      <a-plane id="btn-reiniciar" class="interactuable" width="1.15" height="0.28" position="0.68 -0.64 0.02" color="#334155" material="shader: flat">
+        <a-text value="Reiniciar" align="center" position="0 0 0.01" width="2.4" color="#ffffff"></a-text>
+      </a-plane>
+    </a-entity>
+
+    <!-- ==================== ANIMAL 1: CUAGA (IZQUIERDA) ==================== -->
+    <a-entity position="-3.4 0 -3.2" rotation="0 38 0">
+      <!-- Pedestal -->
+      <a-cylinder radius="1.1" height="0.25" position="0 0.125 0" color="#334155"></a-cylinder>
+      <a-ring radius-inner="1.05" radius-outer="1.12" rotation="-90 0 0" position="0 0.26 0" color="#f59e0b" material="shader: flat"></a-ring>
+
+      <!-- Modelo 3D (Ajusta scale si tu modelo es muy grande o chico) -->
+      <a-entity id="animal-0" class="interactuable" data-index="0"
+                gltf-model="#modelo-cuaga"
+                position="0 0.25 0"
+                scale="1 1 1"
+                shadow="cast: true">
+      </a-entity>
+
+      <!-- Cartel flotante independiente -->
+      <a-entity id="cartel-0" position="0 2.15 0.3" visible="false">
+        <a-plane width="2.5" height="1.35" color="#0f172a" material="shader: flat; opacity: 0.95"></a-plane>
+        <a-plane width="2.55" height="1.4" position="0 0 -0.01" color="#f59e0b" material="shader: flat"></a-plane>
+        <a-text value="CUAGA (Equus quagga quagga)" align="left" position="-1.1 0.48 0.02" width="2.7" color="#fbbf24"></a-text>
+        <a-text value="Estado: Extinta (1883)\nSubespecie de cebra de llanura con rayas solo en la parte delantera. Desaparecio por la caza intensiva y perdida de habitat."
+                align="left" baseline="top" position="-1.1 0.28 0.02" width="2.15" color="#e2e8f0" wrap-count="36"></a-text>
+        <a-plane class="interactuable btn-cerrar" data-cartel="0" width="0.55" height="0.24" position="0.82 -0.46 0.02" color="#dc2626" material="shader: flat">
+          <a-text value="Cerrar" align="center" position="0 0 0.01" width="2" color="#ffffff"></a-text>
+        </a-plane>
+      </a-entity>
+    </a-entity>
+
+    <!-- ==================== ANIMAL 2: BALLENA AZUL (CENTRO) ==================== -->
+    <a-entity position="0 0 -6.8" rotation="0 0 0">
+      <!-- Pedestal -->
+      <a-cylinder radius="1.4" height="0.25" position="0 0.125 0" color="#334155"></a-cylinder>
+      <a-ring radius-inner="1.34" radius-outer="1.42" rotation="-90 0 0" position="0 0.26 0" color="#38bdf8" material="shader: flat"></a-ring>
+
+      <!-- Modelo 3D -->
+      <a-entity id="animal-1" class="interactuable" data-index="1"
+                gltf-model="#modelo-ballena"
+                position="0 0.85 0"
+                scale="0.8 0.8 0.8"
+                animation="property: position; to: 0 1.05 0; dir: alternate; dur: 2600; loop: true; easing: easeInOutSine"
+                shadow="cast: true">
+      </a-entity>
+
+      <!-- Cartel flotante independiente -->
+      <a-entity id="cartel-1" position="0 2.35 1.1" visible="false">
+        <a-plane width="2.6" height="1.35" color="#0f172a" material="shader: flat; opacity: 0.95"></a-plane>
+        <a-plane width="2.65" height="1.4" position="0 0 -0.01" color="#38bdf8" material="shader: flat"></a-plane>
+        <a-text value="BALLENA AZUL (Balaenoptera musculus)" align="left" position="-1.15 0.48 0.02" width="2.6" color="#38bdf8"></a-text>
+        <a-text value="Estado: En Peligro\nEl animal mas grande del planeta; visita aguas mexicanas como el Golfo de California. Amenazada por colisiones y ruido marino."
+                align="left" baseline="top" position="-1.15 0.28 0.02" width="2.25" color="#e2e8f0" wrap-count="38"></a-text>
+        <a-plane class="interactuable btn-cerrar" data-cartel="1" width="0.55" height="0.24" position="0.85 -0.46 0.02" color="#dc2626" material="shader: flat">
+          <a-text value="Cerrar" align="center" position="0 0 0.01" width="2" color="#ffffff"></a-text>
+        </a-plane>
+      </a-entity>
+    </a-entity>
+
+    <!-- ==================== ANIMAL 3: RINOCERONTE (DERECHA) ==================== -->
+    <a-entity position="3.4 0 -3.2" rotation="0 -38 0">
+      <!-- Pedestal -->
+      <a-cylinder radius="1.1" height="0.25" position="0 0.125 0" color="#334155"></a-cylinder>
+      <a-ring radius-inner="1.05" radius-outer="1.12" rotation="-90 0 0" position="0 0.26 0" color="#10b981" material="shader: flat"></a-ring>
+
+      <!-- Modelo 3D -->
+      <a-entity id="animal-2" class="interactuable" data-index="2"
+                gltf-model="#modelo-rinoceronte"
+                position="0 0.25 0"
+                scale="1 1 1"
+                shadow="cast: true">
+      </a-entity>
+
+      <!-- Cartel flotante independiente -->
+      <a-entity id="cartel-2" position="0 2.15 0.3" visible="false">
+        <a-plane width="2.5" height="1.35" color="#0f172a" material="shader: flat; opacity: 0.95"></a-plane>
+        <a-plane width="2.55" height="1.4" position="0 0 -0.01" color="#10b981" material="shader: flat"></a-plane>
+        <a-text value="RINOCERONTE (Rhinocerotidae)" align="left" position="-1.1 0.48 0.02" width="2.7" color="#34d399"></a-text>
+        <a-text value="Estado: Peligro Critico\nMamifero herbivoro de gran tamano. Varias de sus especies estan al borde de la extincion por la caza furtiva de su cuerno."
+                align="left" baseline="top" position="-1.1 0.28 0.02" width="2.15" color="#e2e8f0" wrap-count="36"></a-text>
+        <a-plane class="interactuable btn-cerrar" data-cartel="2" width="0.55" height="0.24" position="0.82 -0.46 0.02" color="#dc2626" material="shader: flat">
+          <a-text value="Cerrar" align="center" position="0 0 0.01" width="2" color="#ffffff"></a-text>
+        </a-plane>
+      </a-entity>
+    </a-entity>
+
+    <!-- ==================== JUGADOR / CÁMARA Y CONTROLES VR ==================== -->
+    <a-entity id="rig" position="0 0 0">
+      <a-camera position="0 1.6 0" look-controls="pointerLockEnabled: false" wasd-controls="acceleration: 18">
+        <!-- Cursor central para interactuar fácilmente en PC o móvil -->
+        <a-cursor
+          fuse="false"
+          raycaster="objects: .interactuable"
+          material="color: #38bdf8; shader: flat"
+          geometry="primitive: ring; radiusInner: 0.008; radiusOuter: 0.014">
+        </a-cursor>
       </a-camera>
-      <a-entity laser-controls="hand: right" raycaster="objects: .interactivo"></a-entity>
+
+      <!-- Mandos con rayo láser para Meta Quest Browser -->
+      <a-entity laser-controls="hand: left" raycaster="objects: .interactuable; far: 15" line="color: #38bdf8; opacity: 0.85"></a-entity>
+      <a-entity laser-controls="hand: right" raycaster="objects: .interactuable; far: 15" line="color: #38bdf8; opacity: 0.85"></a-entity>
     </a-entity>
 
-    <!-- Panel General Estático -->
-    <a-entity position="0 2.5 -3">
-      <a-plane width="3.2" height="0.9" color="#111"></a-plane>
-      <a-text id="txt-guia" value="Apunta a cada animal y haz clic / gatillo para explorar." position="0 0.22 0.02" align="center" width="3"></a-text>
-      <a-text id="txt-progreso" value="Explorados: 0/3" position="0 -0.05 0.02" align="center" color="#4cc9f0" width="3.2"></a-text>
-      <a-text id="txt-cierre" value="Recorrido completado! Exploraste los 3 animales." visible="false" position="0 -0.28 0.02" align="center" color="#80ed99" width="3"></a-text>
-    </a-entity>
-
-    <!-- Botón Reiniciar -->
-    <a-box id="btn-reiniciar" class="interactivo" position="0 1.85 -3" width="1.1" height="0.25" depth="0.05" color="#e63946">
-      <a-text value="Reiniciar" align="center" position="0 0 0.03" width="2.5"></a-text>
-    </a-box>
-
-    <!-- Animal 1: Cuaga -->
-    <a-entity id="animal-0" class="interactivo" gltf-model="#modelo-cuaga" position="-2.2 0 -3.5" rotation="0 30 0" scale="1 1 1"></a-entity>
-    <a-entity id="cartel-0" visible="false" position="-2.2 1.8 -3.5" rotation="0 30 0">
-      <a-plane width="2" height="0.9" color="#1b4332"></a-plane>
-      <a-text value="CUAGA (Equus quagga quagga)\nSubespecie extinta de cebra sudafricana con rayas solo al frente. Extinta en 1883 por caza excesiva." align="center" position="0 0 0.02" width="1.85"></a-text>
-    </a-entity>
-
-    <!-- Animal 2: Ballena Azul -->
-    <a-entity id="animal-1" class="interactivo" gltf-model="#modelo-ballena" position="0 0.8 -4.2" rotation="0 0 0" scale="1 1 1"></a-entity>
-    <a-entity id="cartel-1" visible="false" position="0 2.0 -4.2">
-      <a-plane width="2.2" height="0.9" color="#1d3557"></a-plane>
-      <a-text value="BALLENA AZUL (Balaenoptera musculus)\nEl animal mas grande de la Tierra (hasta 30 m y 180 t). En peligro de extincion por caza y trafico maritimo." align="center" position="0 0 0.02" width="2.0"></a-text>
-    </a-entity>
-
-    <!-- Animal 3: Rinoceronte -->
-    <a-entity id="animal-2" class="interactivo" gltf-model="#modelo-rinoceronte" position="2.2 0 -3.5" rotation="0 -30 0" scale="1 1 1"></a-entity>
-    <a-entity id="cartel-2" visible="false" position="2.2 1.8 -3.5" rotation="0 -30 0">
-      <a-plane width="2" height="0.9" color="#3d405b"></a-plane>
-      <a-text value="RINOCERONTE\nGigante herbivoro de mas de 2 toneladas. Subespecies como el blanco del norte desaparecieron por la caza furtiva." align="center" position="0 0 0.02" width="1.85"></a-text>
-    </a-entity>
   </a-scene>
 
+  <!-- ==================== LÓGICA DEL MICROMUSEO ==================== -->
   <script>
-    const visitados = new Set();
-    const progresoEl = document.querySelector('#txt-progreso');
-    const cierreEl = document.querySelector('#txt-cierre');
+    const explorados = new Set();
+    let audioActivo = true;
 
-    // Sonido sintetizado sin archivos externos (Web Audio API)
-    function tocarTono(freq = 520) {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.25);
+    const sndAmbiente = document.getElementById('snd-ambiente');
+    const sndClic = document.getElementById('snd-clic');
+    const txtProgreso = document.getElementById('txt-progreso');
+    const txtCompletado = document.getElementById('txt-completado');
+    const txtAudio = document.getElementById('txt-audio');
+
+    function reproducirClic() {
+      if (!audioActivo || !sndClic) return;
+      sndClic.currentTime = 0;
+      sndClic.play().catch(() => {});
     }
 
-    [0, 1, 2].forEach((i) => {
-      const animal = document.querySelector(`#animal-${i}`);
-      const cartel = document.querySelector(`#cartel-${i}`);
-      animal.addEventListener('click', () => {
-        cartel.setAttribute('visible', true);
-        tocarTono(580);
-        if (!visitados.has(i)) {
-          visitados.add(i);
-          progresoEl.setAttribute('value', `Explorados: ${visitados.size}/3`);
-          if (visitados.size >= 3) cierreEl.setAttribute('visible', true);
-        }
+    function iniciarAmbiente() {
+      if (audioActivo && sndAmbiente && sndAmbiente.paused) {
+        sndAmbiente.loop = true;
+        sndAmbiente.volume = 0.35;
+        sndAmbiente.play().catch(() => {});
+      }
+    }
+
+    function actualizarUI() {
+      txtProgreso.setAttribute('value', `Explorados: ${explorados.size}/3`);
+      if (explorados.size === 3) {
+        txtCompletado.setAttribute('value', '¡Recorrido completado! Has explorado las 3 especies.');
+      } else {
+        txtCompletado.setAttribute('value', '');
+      }
+    }
+
+    function abrirAnimal(indice) {
+      iniciarAmbiente();
+      reproducirClic();
+      explorados.add(indice);
+      actualizarUI();
+
+      // Mostrar el cartel del animal seleccionado y ocultar los demás
+      for (let i = 0; i < 3; i++) {
+        const cartel = document.getElementById(`cartel-${i}`);
+        if (cartel) cartel.setAttribute('visible', i === indice);
+      }
+    }
+
+    // Eventos en los 3 animales
+    [0, 1, 2].forEach(i => {
+      const animal = document.getElementById(`animal-${i}`);
+      if (animal) {
+        animal.addEventListener('click', () => abrirAnimal(i));
+      }
+    });
+
+    // Eventos en botones de cerrar cartel
+    document.querySelectorAll('.btn-cerrar').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        reproducirClic();
+        const id = btn.getAttribute('data-cartel');
+        const cartel = document.getElementById(`cartel-${id}`);
+        if (cartel) cartel.setAttribute('visible', false);
       });
     });
 
-    document.querySelector('#btn-reiniciar').addEventListener('click', () => {
-      visitados.clear();
-      tocarTono(340);
-      progresoEl.setAttribute('value', 'Explorados: 0/3');
-      cierreEl.setAttribute('visible', false);
-      [0, 1, 2].forEach((i) => document.querySelector(`#cartel-${i}`).setAttribute('visible', false));
+    // Botón alternar audio
+    document.getElementById('btn-audio').addEventListener('click', () => {
+      audioActivo = !audioActivo;
+      txtAudio.setAttribute('value', `Audio: ${audioActivo ? 'ON' : 'OFF'}`);
+      if (audioActivo) {
+        iniciarAmbiente();
+        reproducirClic();
+      } else if (sndAmbiente) {
+        sndAmbiente.pause();
+      }
+    });
+
+    // Botón reiniciar recorrido
+    document.getElementById('btn-reiniciar').addEventListener('click', () => {
+      reproducirClic();
+      explorados.clear();
+      actualizarUI();
+      for (let i = 0; i < 3; i++) {
+        const cartel = document.getElementById(`cartel-${i}`);
+        if (cartel) cartel.setAttribute('visible', false);
+      }
     });
   </script>
 </body>
